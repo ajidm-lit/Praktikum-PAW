@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>To-Do List</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 0 20px; }
+        input[type=text] { padding: 8px; width: 70%; }
+        button { padding: 8px 14px; cursor: pointer; }
+        ul { list-style: none; padding: 0; }
+        li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+    <h1>To-Do List</h1>
+    <input type="text" id="taskInput" placeholder="Masukkan task baru">
+    <button id="addButton">Tambah</button>
+    <ul id="taskList"></ul>
+
+    <script>
+        const taskInput = document.getElementById('taskInput');
+        const addButton = document.getElementById('addButton');
+        const taskList = document.getElementById('taskList');
+
+        async function loadTasks() {
+            try {
+                const response = await fetch('api.php?action=get');
+                const tasks = await response.json();
+                taskList.innerHTML = '';
+                tasks.forEach(task => {
+                    const li = document.createElement('li');
+                    li.textContent = task.task;
+                    const deleteButton = document.createElement('button');
+                    deleteButton.textContent = 'Hapus';
+                    deleteButton.addEventListener('click', () => deleteTask(task.id));
+                    li.appendChild(deleteButton);
+                    taskList.appendChild(li);
+                });
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+            }
+        }
+
+        async function addTask(taskName) {
+            const task = taskName || taskInput.value.trim();
+            if (task) {
+                try {
+                    const response = await fetch('api.php?action=add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: `task=${encodeURIComponent(task)}`
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        taskInput.value = '';
+                        loadTasks();
+                    } else {
+                        console.error('Error adding task:', data.error);
+                    }
+                } catch (error) {
+                    console.error('Error adding task:', error);
+                }
+            }
+        }
+
+        async function deleteTask(id) {
+            try {
+                const response = await fetch('api.php?action=delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `id=${id}`
+                });
+                const data = await response.json();
+                if (data.success) {
+                    loadTasks();
+                } else {
+                    console.error('Error deleting task:', data.error);
+                }
+            } catch (error) {
+                console.error('Error deleting task:', error);
+            }
+        }
+
+        async function seedTasks() {
+            const response = await fetch('api.php?action=get');
+            const tasks = await response.json();
+            if (tasks.length === 0) {
+                await addTask('Bangun tidur');
+                await addTask('Makan');
+                await addTask('Kelas');
+            }
+        }
+
+        addButton.addEventListener('click', () => addTask());
+        seedTasks().then(() => loadTasks());
+    </script>
+</body>
+</html>
